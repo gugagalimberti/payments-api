@@ -35,6 +35,7 @@ domain/        → Entidades: User, Category, Transaction
 config/        → Propriedades do JWT e configuração do OpenAPI
 exceptions/    → Exceções mapeadas para status HTTP (400, 401, 404)
 filters/       → AuthFilter: valida o token JWT nas rotas protegidas
+src/main/resources/db/migration/ → Migrações do schema (Flyway)
 
 Na raiz do projeto:
 
@@ -60,18 +61,28 @@ cd payments-api
 
 ### 2. Criar o banco de dados
 
-O script `paymentsapi_db.sql` cria o usuário, o banco, as tabelas e as sequences.
+O script `setup_local_db.sql` cria o usuário e o banco. As tabelas e as sequences são criadas pelo Flyway ao subir a aplicação.
 Execute-o com um usuário administrador do PostgreSQL:
 
 ```bash
-psql -U postgres -f paymentsapi_db.sql
+psql -U postgres -f setup_local_db.sql
 ```
 
 > ⚠️ O script começa com `drop database` / `drop user`: **ele apaga o banco
 > existente**. Na primeira execução, os `drop` exibirão erros por não haver
 > o que apagar; isso é esperado.
 
-Estrutura criada:
+**Alternativa com Docker** (sem instalar o PostgreSQL):
+
+```bash
+docker run -d --name paymentsapi-db -e POSTGRES_PASSWORD=postgres -p 5432:5432 -v paymentsapi-data:/var/lib/postgresql/data postgres:17
+docker exec -i paymentsapi-db psql -U postgres < setup_local_db.sql
+```
+```powershell
+Get-Content setup_local_db.sql | docker exec -i paymentsapi-db psql -U postgres
+```
+
+Estrutura criada pelo Flyway na primeira execução:
 
 | Tabela            | Descrição                                   |
 |-------------------|---------------------------------------------|
@@ -406,8 +417,6 @@ banco**. A camada de serviços tem 100% de cobertura de linhas.
   quantidade de linhas afetadas, como já faz o de transações.
 - **Tratamento genérico de erros nos repositórios:** os blocos `catch (Exception e)`
   convertem qualquer falha (inclusive banco indisponível) em 400/404, em vez de 500.
-- **Migrações:** o schema ainda é criado pelo script manual `paymentsapi_db.sql`.
-  O Flyway está configurado, mas ainda não há migrações em `db/migration`.
 - **Testes de integração:** repositories, controllers e o `AuthFilter` ainda
   não têm testes automatizados (são cobertos apenas pelos testes manuais).
 - **Teste de contexto depende do ambiente:** `PaymentsApiApplicationTests` exige
