@@ -1,10 +1,8 @@
 package com.galimberti.paymentsapi.repositories;
 
 import java.sql.PreparedStatement;
-import java.sql.Statement;
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -31,8 +29,11 @@ public class CategoryRepositoryImpl implements CategoryRepository {
     private static final String SQL_DELETE_CATEGORY = "DELETE FROM PA_CATEGORIES where USER_ID = ? AND CATEGORY_ID = ?";
     private static final String SQL_DELETE_ALL_CATEGORIES = "DELETE FROM PA_TRANSACTIONS where CATEGORY_ID = ?";
 
-    @Autowired 
-    JdbcTemplate jdbcTemplate;
+    private final JdbcTemplate jdbcTemplate;
+
+    public CategoryRepositoryImpl(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
 
     @Override
     public Integer create(Integer userId, String title, String description)

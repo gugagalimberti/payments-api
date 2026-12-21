@@ -1,10 +1,9 @@
 package com.galimberti.paymentsapi.repositories;
 
-import java.sql.Statement;
 import java.sql.PreparedStatement;
+import java.sql.Statement;
 
 import org.mindrot.jbcrypt.BCrypt;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -25,8 +24,11 @@ public class UserRepositoryImpl implements UserRepository {
 
     private static final String SQL_FIND_BY_EMAIL = "SELECT USER_ID, FIRST_NAME, LAST_NAME, EMAIL, PASSWORD FROM PA_USERS WHERE EMAIL = ?";
 
-    @Autowired
-    JdbcTemplate jdbcTemplate; 
+    private final JdbcTemplate jdbcTemplate;
+    
+    public UserRepositoryImpl(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
 
     @Override
     public Integer create(String firstName, String lastName, String email, String password) throws PaAuthException {

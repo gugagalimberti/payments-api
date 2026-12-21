@@ -2,7 +2,6 @@ package com.galimberti.paymentsapi.services;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,9 +14,11 @@ import com.galimberti.paymentsapi.repositories.CategoryRepository;
 @Transactional 
 public class CategoryServiceImpl implements CategoryService {
 
+    private final CategoryRepository categoryRepository;
 
-    @Autowired 
-    CategoryRepository categoryRepository;
+    public CategoryServiceImpl(CategoryRepository categoryRepository) {
+        this.categoryRepository = categoryRepository;
+    }
 
     @Override
     public Category addCategory(Integer userId, String title, String description) throws PaBadRequestException {

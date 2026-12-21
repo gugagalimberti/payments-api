@@ -6,7 +6,6 @@ import java.util.Map;
 
 import javax.crypto.SecretKey;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -32,14 +31,17 @@ import jakarta.validation.Valid;
 @RequestMapping("/api/users")
 public class UserResource {
 
-    @Autowired 
-    UserService userService;
+    private final UserService userService;
+    private final SecretKey jwtSigningKey;
+    private final JwtProperties jwtProperties;
 
-    @Autowired
-    SecretKey jwtSigningKey;
-
-    @Autowired
-    JwtProperties jwtProperties;
+    public UserResource(UserService userService,
+                        SecretKey jwtSigningKey,
+                        JwtProperties jwtProperties) {
+        this.userService = userService;
+        this.jwtSigningKey = jwtSigningKey;
+        this.jwtProperties = jwtProperties;
+    }
 
     @Operation(summary = "Executa o login")
     @ApiResponse(responseCode = "200", description = "token JWT")
