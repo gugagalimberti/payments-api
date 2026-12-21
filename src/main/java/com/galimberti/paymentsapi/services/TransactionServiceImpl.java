@@ -2,7 +2,6 @@ package com.galimberti.paymentsapi.services;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,11 +15,14 @@ import com.galimberti.paymentsapi.repositories.TransactionRepository;
 @Transactional 
 public class TransactionServiceImpl implements TransactionService {
 
-    @Autowired 
-    TransactionRepository transactionRepository;
+    private final TransactionRepository transactionRepository;
+    private final CategoryRepository categoryRepository;
 
-    @Autowired 
-    CategoryRepository categoryRepository;
+    public TransactionServiceImpl(TransactionRepository transactionRepository,
+                                  CategoryRepository categoryRepository) {
+        this.transactionRepository = transactionRepository;
+        this.categoryRepository = categoryRepository;
+    }
 
     @Override
     public Transaction addTransaction(Integer userId, Integer categoryId, Double amount, String note,
