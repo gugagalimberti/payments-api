@@ -211,7 +211,7 @@ DB_URL=jdbc:postgresql://host.docker.internal:5432/paymentsapidb
 E execute:
 
 ```bash
-docker run --rm -p 8080:8080 --env-file .env payments-api:0.4
+docker run --rm -p 8080:8080 --env-file .env payments-api:0.6
 ```
 
 ## Kubernetes
@@ -246,7 +246,7 @@ kubectl get nodes             # nó com STATUS "Ready"
 3. Gerar a imagem com a tag usada no `20-deployment.yaml`:
 
 ```bash
-docker build -t payments-api:0.4 .
+docker build -t payments-api:0.6 .
 ```
 
 ### Deploy
@@ -446,10 +446,10 @@ banco**. A camada de serviços tem 100% de cobertura de linhas.
 - **Teste de contexto depende do ambiente:** `PaymentsApiApplicationTests` exige
   PostgreSQL rodando e `DB_PASSWORD` definido. O ideal é usar Testcontainers
   para subir um banco descartável durante os testes.
-  - **CVE aceito com justificativa:** CVE-2026-4738 (zlib 1.3.2-r1, CRITICAL) afeta
-  o módulo opcional `contrib/infback9`, que não faz parte da `libz` usada pela JVM.
-  Probabilidade de exploração baixa (EPSS 0,28%). Será resolvido com um rebuild
-  (`--pull`) quando a imagem base trouxer o zlib 1.4.
+- **CVE aceito com justificativa:** CVE-2026-4738 (zlib 1.3.2-r1, CRITICAL) afeta
+  o módulo opcional `contrib/infback9`, que normalmente não é compilado na `libz`
+  das distribuições. Probabilidade de exploração baixa (EPSS 0,28%). Será resolvido
+  com um rebuild (`--pull`) quando a imagem base trouxer o zlib 1.4.
 - **Mensagens de validação:** as mensagens padrão do Bean Validation estão em inglês
   (ex.: "size must be between 0 and 50"), e o corpo do 400 expõe detalhes internos
   (`codes`, `bindingFailure`). Personalizar as mensagens e padronizar a resposta com

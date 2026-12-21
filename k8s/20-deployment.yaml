@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: payments-api
-          image: payments-api:0.4
+          image: payments-api:0.6
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
