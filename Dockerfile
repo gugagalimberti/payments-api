@@ -14,11 +14,11 @@ RUN ./mvnw -q package -DskipTests \
  && java -Djarmode=tools -jar app.jar extract --layers --launcher --destination extracted
  
 # ---------- Estágio 2: runtime ----------
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
 # Não executar como root
-RUN groupadd --system spring && useradd --system --gid spring spring
+RUN addgroup -S spring && adduser -S spring -G spring
 USER spring
 
 COPY --from=build /workspace/extracted/dependencies/ ./
