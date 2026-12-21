@@ -9,18 +9,18 @@ próprias categorias e as transações dentro de cada categoria.
 
 ## Tecnologias
 
-| Camada          | Tecnologia                                         |
-|-----------------|----------------------------------------------------|
-| Linguagem       | Java 21                                            |
-| Framework       | Spring Boot 4.1.2 (Web MVC, Actuator, Validation)  |
-| Persistência    | PostgreSQL + JdbcTemplate                          |
-| Autenticação    | JWT (jjwt 0.12.6) + senhas com BCrypt              |
-| Documentação    | OpenAPI 3 com springdoc-openapi 3.2 (Swagger UI)   |
-| Testes          | JUnit 5 + Mockito                                  |
-| Cobertura       | Jacoco                                             |
-| Build           | Maven (wrapper `mvnw` incluso)                     |
-| Container       | Docker (multi-stage, eclipse-temurin 21)           |
-| Orquestração    | Kubernetes (Deployment, Service, ConfigMap, Secret)|
+| Camada          | Tecnologia                                                 |
+|-----------------|------------------------------------------------------------|
+| Linguagem       | Java 21                                                    |
+| Framework       | Spring Boot 4.1.2 (Web MVC, Actuator, Validation)          |
+| Persistência    | PostgreSQL + JdbcTemplate                                  |
+| Autenticação    | JWT (jjwt 0.12.6) + senhas com BCrypt                      |
+| Documentação    | OpenAPI 3 com springdoc-openapi 3.2 (Swagger UI)           |
+| Testes          | JUnit 5 + Mockito                                          |
+| Cobertura       | Jacoco                                                     |
+| Build           | Maven (wrapper `mvnw` incluso)                             |
+| Container       | Docker (multi-stage, runtime eclipse-temurin 21 JRE Alpine)|
+| Orquestração    | Kubernetes (Deployment, Service, ConfigMap, Secret)        |
 
 ## Arquitetura
 
@@ -164,12 +164,36 @@ A aplicação pode ser executada em um container, sem precisar de JDK instalado.
 ### Construir a imagem
 
 ```bash
-docker build -t payments-api:0.4 .
+docker build --pull --platform linux/amd64 --provenance=false --sbom=false -t payments-api:0.6 .
 ```
 
 O `Dockerfile` usa **multi-stage build**: um estágio com JDK compila o projeto,
-e a imagem final contém apenas o JRE e o `.jar` (~146 MB compactada).
+e a imagem final contém apenas o JRE e o `.jar` (~107 MB compactada).
 A aplicação roda com um usuário sem privilégios de root.
+
+- `--platform linux/amd64`: mesma arquitetura da task no ECS Fargate (X86_64).
+- `--provenance=false --sbom=false`: gera uma imagem simples, em vez de um índice OCI
+  com atestados, que o *basic scan* do ECR não analisa.
+
+#### Por que Alpine no runtime
+
+A base do runtime foi trocada de `eclipse-temurin:21-jre` (Ubuntu) para
+`eclipse-temurin:21-jre-alpine` na versão 0.6, para reduzir a superfície de ataque:
+
+| Métrica                     | 0.5.1 (Ubuntu) | 0.6 (Alpine) |
+|-----------------------------|---------------:|-------------:|
+| Tamanho compactado          | 147 MB         | 107 MB       |
+| Tamanho em disco            | 523 MB         | 360 MB       |
+| Pacotes do sistema          | 140            | 73           |
+| Scan ECR: CRITICAL / HIGH   | 4 / 53         | 1 / 14       |
+| Scan ECR: total de achados  | 125            | 28           |
+
+Os 4 CRITICAL da versão Ubuntu eram do Perl, um pacote que a aplicação não usa.
+O tempo de subida no Fargate não mudou (~30 s), porque é dominado pela JVM.
+
+> **Atenção:** o Alpine usa `musl` em vez de `glibc`. Bibliotecas Java com código
+> nativo (ex.: compressão snappy/zstd do Kafka, RocksDB, transportes nativos do Netty)
+> devem ser testadas na imagem final antes de serem adotadas.
 
 > Os testes **não** rodam durante o build da imagem (`-DskipTests`), pois o teste
 > de contexto depende do banco. Rode `./mvnw verify` antes de gerar a imagem.
@@ -187,7 +211,7 @@ DB_URL=jdbc:postgresql://host.docker.internal:5432/paymentsapidb
 E execute:
 
 ```bash
-docker run --rm -p 8080:8080 --env-file .env payments-api:0.4
+docker run --rm -p 8080:8080 --env-file .env payments-api:0.6
 ```
 
 ## Kubernetes
@@ -222,7 +246,7 @@ kubectl get nodes             # nó com STATUS "Ready"
 3. Gerar a imagem com a tag usada no `20-deployment.yaml`:
 
 ```bash
-docker build -t payments-api:0.4 .
+docker build -t payments-api:0.6 .
 ```
 
 ### Deploy
@@ -422,3 +446,11 @@ banco**. A camada de serviços tem 100% de cobertura de linhas.
 - **Teste de contexto depende do ambiente:** `PaymentsApiApplicationTests` exige
   PostgreSQL rodando e `DB_PASSWORD` definido. O ideal é usar Testcontainers
   para subir um banco descartável durante os testes.
+- **CVE aceito com justificativa:** CVE-2026-4738 (zlib 1.3.2-r1, CRITICAL) afeta
+  o módulo opcional `contrib/infback9`, que normalmente não é compilado na `libz`
+  das distribuições. Probabilidade de exploração baixa (EPSS 0,28%). Será resolvido
+  com um rebuild (`--pull`) quando a imagem base trouxer o zlib 1.4.
+- **Mensagens de validação:** as mensagens padrão do Bean Validation estão em inglês
+  (ex.: "size must be between 0 and 50"), e o corpo do 400 expõe detalhes internos
+  (`codes`, `bindingFailure`). Personalizar as mensagens e padronizar a resposta com
+  um `@RestControllerAdvice`.
